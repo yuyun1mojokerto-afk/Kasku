@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KasKu Pro — Manajemen Keuangan Pribadi</title>
+  <meta name="theme-color" content="#10b981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KasKu Pro">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark light;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-card {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .light-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+    }
+    .gradient-bg {
+      background:
+        radial-gradient(ellipse 80% 50% at 10% -10%, rgba(16, 185, 129, 0.16), transparent),
+        radial-gradient(ellipse 60% 45% at 95% 10%, rgba(99, 102, 241, 0.15), transparent),
+        radial-gradient(ellipse 70% 50% at 50% 100%, rgba(14, 165, 233, 0.08), transparent);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-toast {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 gradient-bg transition-colors duration-300">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ================= LOGIN VIEW ================= -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-5 rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 animate-fade-in">
+      <!-- Left Hero Panel -->
+      <div class="lg:col-span-2 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -top-20 -right-20 w-56 h-56 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-16 -left-16 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="flex items-center gap-3 mb-8">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+              <i data-lucide="wallet" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-bold tracking-tight">KasKu <span class="text-emerald-400">Pro</span></h1>
+              <p class="text-xs text-slate-400">Smart Financial Tracker</p>
+            </div>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-bold leading-tight mb-4">
+            Kelola Uang Harian Lebih <span class="text-emerald-400">Cerdas &amp; Rapi</span>
+          </h2>
+          <p class="text-sm text-slate-300 leading-relaxed mb-8">
+            Catat pemasukan dan pengeluaran harian, simpan otomatis ke format Excel (.xlsx), dan bagikan laporan langsung ke WhatsApp dalam satu klik.
+          </p>
+
+          <div class="space-y-3.5 text-sm text-slate-200">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <span>Auto-sync &amp; Export Excel (.xlsx)</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <span>Kirim laporan instan ke WhatsApp</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <span>Login Email, Google, atau WhatsApp</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 mt-8 pt-6 border-t border-white/10 text-xs text-slate-400">
+          Mode Demo Interaktif • Data tersimpan lokal di browser Anda
+        </div>
+      </div>
+
+      <!-- Right Auth Form Panel -->
+      <div class="lg:col-span-3 p-6 sm:p-9 flex flex-col justify-center">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Masuk ke Akun</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Pilih metode login favorit Anda</p>
+          </div>
+          <button id="themeToggleLogin" type="button" title="Ganti Tema" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-600"></i>
+          </button>
+        </div>
+
+        <!-- Auth Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 mb-6" role="tablist">
+          <button type="button" data-auth-tab="email" class="auth-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center justify-center gap-1.5">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            <span>Email</span>
+          </button>
+          <button type="button" data-auth-tab="google" class="auth-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5">
+            <i data-lucide="chrome" class="w-4 h-4"></i>
+            <span>Google</span>
+          </button>
+          <button type="button" data-auth-tab="whatsapp" class="auth-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            <span>WhatsApp</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Email Login -->
+        <form id="emailLoginForm" class="space-y-4">
+          <div>
+            <label for="loginEmail" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Alamat Email</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="loginEmail" type="email" required value="ayub@kaskupro.id" placeholder="nama@email.com"
+                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all">
+            </div>
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Kata Sandi</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="loginPassword" type="password" required value="demo1234" placeholder="••••••••"
+                class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all">
+              <button type="button" id="togglePasswordBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 text-slate-600 dark:text-slate-400 cursor-pointer">
+              <input type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+              <span>Ingat perangkat ini</span>
+            </label>
+            <button type="button" id="quickDemoBtn" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Pakai Akun Demo</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" id="emailSignInBtn" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+              <span>Masuk</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+            <button type="button" id="emailSignUpBtn" class="px-4 py-3 rounded-xl border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-semibold text-sm transition-all">
+              Daftar Baru
+            </button>
+          </div>
+        </form>
+
+        <!-- Tab 2: Google Login -->
+        <div id="googleLoginPanel" class="hidden space-y-4">
+          <p class="text-sm text-slate-500 dark:text-slate-400">
+            Masuk menggunakan akun Google Anda untuk menyinkronkan data keuangan secara aman lintas HP dan laptop.
+          </p>
+          <button type="button" id="googleSignInRealBtn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:shadow-md text-slate-800 dark:text-white font-semibold text-sm flex items-center justify-center gap-3 transition-all">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            <span>Lanjutkan dengan Google</span>
+          </button>
+          <div id="firebaseStatusNotice" class="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 flex gap-2">
+            <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span>Isi <code>firebase-config.js</code> untuk mengaktifkan popup Google Sign-In &amp; Cloud Sync asli. Jika belum diisi, tombol akan masuk mode Demo.</span>
+          </div>
+        </div>
+
+        <!-- Tab 3: WhatsApp OTP Login -->
+        <form id="waLoginForm" class="hidden space-y-4">
+          <div>
+            <label for="loginWaPhone" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nomor WhatsApp</label>
+            <div class="flex gap-2">
+              <span class="px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200 shrink-0">+62</span>
+              <input id="loginWaPhone" type="tel" required placeholder="81234567890" value="81234567890"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all">
+            </div>
+          </div>
+
+          <div id="otpSection" class="hidden space-y-2 animate-fade-in">
+            <label for="loginOtp" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Kode OTP (6 Digit)</label>
+            <input id="loginOtp" type="text" maxlength="6" placeholder="Masukkan 6 digit OTP"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-center tracking-[0.5em] font-bold text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Kode OTP simulasi akan tampil di notifikasi kanan atas.</p>
+          </div>
+
+          <button type="button" id="sendOtpBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Kirim Kode OTP</span>
+          </button>
+          <button type="submit" id="verifyOtpBtn" class="hidden w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-semibold text-sm shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Verifikasi &amp; Masuk</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP VIEW ================= -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/80 backdrop-blur-xl">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+            <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-base leading-none tracking-tight text-slate-900 dark:text-white">KasKu <span class="text-emerald-500">Pro</span></div>
+            <div id="autoSaveBadge" class="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5 truncate">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+              <span>Auto-save aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2">
+          <button type="button" id="openWaModalBtn" class="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Kirim WA</span>
+          </button>
+          <button type="button" id="exportExcelBtn" class="px-3 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Excel (.xlsx)</span>
+          </button>
+          <button type="button" id="themeToggleApp" title="Ganti Tema" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-600"></i>
+          </button>
+          <button type="button" id="logoutBtn" title="Keluar" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 dark:hover:bg-rose-500/10 dark:hover:text-rose-400 dark:hover:border-rose-500/30 transition-colors">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+      <!-- Greeting + Primary Controls -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 id="userGreeting" class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Halo, Ayub!</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
+            <span id="userAuthMeta">Login via Email</span>
+            <span>•</span>
+            <span id="currentPeriodLabel">Semua Periode</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Auto-Export Excel Toggle -->
+          <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium cursor-pointer select-none">
+            <input type="checkbox" id="autoExportExcelToggle" class="sr-only peer">
+            <div class="w-8 h-4.5 bg-slate-300 dark:bg-slate-700 rounded-full relative transition-colors peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:bg-white after:rounded-full after:transition-transform peer-checked:after:translate-x-3.5"></div>
+            <span class="text-slate-700 dark:text-slate-300">Auto-download Excel</span>
+          </label>
+
+          <button type="button" id="importExcelBtn" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all">
+            <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+            <span>Import</span>
+          </button>
+          <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" class="hidden">
+
+          <button type="button" id="openAddTxBtn" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/25 flex items-center gap-1.5 transition-all">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Transaksi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl p-5 bg-gradient-to-br from-slate-900 to-emerald-950 text-white shadow-lg border border-emerald-500/20 relative overflow-hidden">
+          <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-400/15 blur-xl"></div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-emerald-200 uppercase tracking-wider">Saldo Bersih</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4.5 h-4.5 text-emerald-300"></i>
+            </div>
+          </div>
+          <div id="kpiBalance" class="text-2xl font-bold tracking-tight">Rp 0</div>
+          <div id="kpiTxCount" class="text-xs text-slate-300 mt-1.5">0 transaksi tercatat</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Pemasukan</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4.5 h-4.5 text-emerald-500"></i>
+            </div>
+          </div>
+          <div id="kpiIncome" class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">Rp 0</div>
+          <div id="kpiIncomeCount" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">0 pemasukan</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Pengeluaran</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-500/10 flex items-center justify-center">
+              <i data-lucide="trending-down" class="w-4.5 h-4.5 text-rose-500"></i>
+            </div>
+          </div>
+          <div id="kpiExpense" class="text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">Rp 0</div>
+          <div id="kpiExpenseCount" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">0 pengeluaran</div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Rasio Tabungan</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/10 flex items-center justify-center">
+              <i data-lucide="piggy-bank" class="w-4.5 h-4.5 text-indigo-500"></i>
+            </div>
+          </div>
+          <div id="kpiRatio" class="text-2xl font-bold tracking-tight text-indigo-600 dark:text-indigo-400">0%</div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mt-3 overflow-hidden">
+            <div id="kpiRatioBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-2xl p-5 bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Arus Kas Harian</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan pemasukan vs pengeluaran</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">7 Hari Terakhir</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-5 bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Distribusi Pengeluaran</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Berdasarkan kategori aktif</p>
+          </div>
+          <div class="relative h-64 flex-1">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transaction History & Filter Section -->
+      <section class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Riwayat Transaksi</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Setiap perubahan otomatis tersimpan lokal &amp; siap diekspor ke Excel</p>
+          </div>
+
+          <!-- Filter Toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:flex-none sm:w-52">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" placeholder="Cari catatan..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+            </div>
+            <select id="filterType" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+              <option value="all">Semua Tipe</option>
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+            </select>
+            <select id="filterCategory" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+              <option value="all">Semua Kategori</option>
+            </select>
+            <input id="filterMonth" type="month" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+            <button type="button" id="resetFilterBtn" title="Reset Filter" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto custom-scroll">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="px-5 py-3.5 font-semibold">Tanggal</th>
+                <th class="px-5 py-3.5 font-semibold">Kategori</th>
+                <th class="px-5 py-3.5 font-semibold">Keterangan</th>
+                <th class="px-5 py-3.5 font-semibold">Metode</th>
+                <th class="px-5 py-3.5 font-semibold text-right">Nominal</th>
+                <th class="px-5 py-3.5 font-semibold text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card List -->
+        <div id="txMobileList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80"></div>
+
+        <!-- Empty State -->
+        <div id="txEmptyState" class="hidden py-14 px-6 text-center">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-3">
+            <i data-lucide="inbox" class="w-7 h-7 text-slate-400"></i>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">Belum ada transaksi</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ubah filter atau tambahkan transaksi baru untuk mulai mencatat.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6 pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>KasKu Pro • Penyimpanan lokal browser &amp; ekspor Excel (.xlsx)</span>
+      <span id="lastSavedLabel">Belum ada sinkronisasi Excel</span>
+    </footer>
+  </div>
+
+  <!-- ================= ADD / EDIT TRANSACTION MODAL ================= -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-bold text-slate-900 dark:text-white">Tambah Transaksi</h3>
+        <button type="button" id="closeTxModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="txForm" class="p-6 space-y-4">
+        <input type="hidden" id="txId">
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <button type="button" data-tx-type="expense" class="tx-type-btn py-2.5 rounded-xl text-sm font-semibold transition-all bg-rose-500 text-white shadow-sm flex items-center justify-center gap-1.5">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            <span>Pengeluaran</span>
+          </button>
+          <button type="button" data-tx-type="income" class="tx-type-btn py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+            <span>Pemasukan</span>
+          </button>
+        </div>
+
+        <div>
+          <label for="txAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nominal (Rp)</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">Rp</span>
+            <input id="txAmount" type="number" min="1" step="any" required placeholder="50000"
+              class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-lg font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="txCategory" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Kategori</label>
+            <select id="txCategory" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"></select>
+          </div>
+          <div>
+            <label for="txDate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tanggal</label>
+            <input id="txDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          </div>
+        </div>
+
+        <div>
+          <label for="txMethod" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Metode Pembayaran</label>
+          <select id="txMethod" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+            <option value="QRIS">QRIS</option>
+            <option value="Transfer Bank">Transfer Bank</option>
+            <option value="Tunai">Tunai</option>
+            <option value="E-Wallet">E-Wallet (GoPay/OVO/DANA)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="txNote" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Keterangan</label>
+          <input id="txNote" type="text" required placeholder="Contoh: Makan siang warteg"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" id="cancelTxModalBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20 transition-all">Simpan Transaksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= WHATSAPP SHARE MODAL ================= -->
+  <div id="waModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center">
+            <i data-lucide="message-circle" class="w-4.5 h-4.5 text-emerald-500"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Kirim Laporan ke WhatsApp</h3>
+        </div>
+        <button type="button" id="closeWaModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="waTargetPhone" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nomor WA Tujuan (opsional)</label>
+            <input id="waTargetPhone" type="tel" placeholder="081234567890"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          </div>
+          <div>
+            <label for="waReportScope" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Cakupan Laporan</label>
+            <select id="waReportScope" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+              <option value="filtered">Sesuai Filter Aktif</option>
+              <option value="summary">Ringkasan Saldo Saja</option>
+              <option value="all">Semua Transaksi</option>
+              <option value="today">Hari Ini Saja</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="waMessagePreview" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Pratinjau Pesan WhatsApp</label>
+          <textarea id="waMessagePreview" rows="8" readonly
+            class="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/70 text-xs font-mono leading-relaxed focus:outline-none custom-scroll"></textarea>
+        </div>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+          Tips: Jika penerima juga butuh file mentah, klik <strong>Download Excel</strong> lalu lampirkan di chat WhatsApp yang terbuka.
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="waCopyBtn" class="flex-1 min-w-[110px] py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Salin</span>
+          </button>
+          <button type="button" id="waExportFirstBtn" class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Download Excel</span>
+          </button>
+          <button type="button" id="waSendNowBtn" class="w-full sm:w-auto flex-1 min-w-[150px] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-1.5 transition-all">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Kirim ke WA</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DELETE CONFIRM MODAL ================= -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 text-center animate-fade-in">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/10 flex items-center justify-center mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6 text-rose-500"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">Hapus Transaksi?</h3>
+      <p id="deleteModalText" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 mb-5">Tindakan ini akan memperbarui saldo &amp; data Excel Anda.</p>
+      <div class="flex gap-2.5">
+        <button type="button" id="cancelDeleteBtn" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Batal</button>
+        <button type="button" id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================== CONSTANTS & HELPERS ==================
+    const STORAGE_KEY_TX = 'kasku_pro_transactions_v1';
+    const STORAGE_KEY_USER = 'kasku_pro_user_v1';
+    const STORAGE_KEY_THEME = 'kasku_pro_theme_v1';
+    const STORAGE_KEY_AUTOEXPORT = 'kasku_pro_autoexport_v1';
+
+    const CATEGORIES = {
+      income: ['Gaji', 'Freelance', 'Bonus', 'Investasi', 'Penjualan', 'Hadiah', 'Lainnya'],
+      expense: ['Makan & Minum', 'Transportasi', 'Belanja', 'Tagihan', 'Kesehatan', 'Hiburan', 'Pendidikan', 'Lainnya']
+    };
+
+    const CATEGORY_COLORS = {
+      'Makan & Minum': '#f43f5e',
+      'Transportasi': '#f97316',
+      'Belanja': '#eab308',
+      'Tagihan': '#6366f1',
+      'Kesehatan': '#14b8a6',
+      'Hiburan': '#a855f7',
+      'Pendidikan': '#3b82f6',
+      'Lainnya': '#64748b'
+    };
+
+    function getTodayISO(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    function createSeedData() {
+      return [
+        { id: 'tx_1', date: getTodayISO(-6), type: 'income', category: 'Gaji', method: 'Transfer Bank', note: 'Gaji Bulanan', amount: 6500000 },
+        { id: 'tx_2', date: getTodayISO(-5), type: 'expense', category: 'Tagihan', method: 'Transfer Bank', note: 'Listrik & Internet Rumah', amount: 485000 },
+        { id: 'tx_3', date: getTodayISO(-4), type: 'expense', category: 'Belanja', method: 'QRIS', note: 'Belanja Kebutuhan Dapur', amount: 340000 },
+        { id: 'tx_4', date: getTodayISO(-3), type: 'expense', category: 'Transportasi', method: 'E-Wallet', note: 'Isi Bensin & Parkir', amount: 120000 },
+        { id: 'tx_5', date: getTodayISO(-2), type: 'income', category: 'Freelance', method: 'Transfer Bank', note: 'Desain Landing Page', amount: 1250000 },
+        { id: 'tx_6', date: getTodayISO(-2), type: 'expense', category: 'Makan & Minum', method: 'QRIS', note: 'Makan Malam Bersama', amount: 165000 },
+        { id: 'tx_7', date: getTodayISO(-1), type: 'expense', category: 'Hiburan', method: 'E-Wallet', note: 'Langganan Streaming & Kopi', amount: 95000 },
+        { id: 'tx_8', date: getTodayISO(0), type: 'expense', category: 'Makan & Minum', method: 'Tunai', note: 'Sarapan & Makan Siang', amount: 55000 }
+      ];
+    }
+
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
+    function formatRupiah(num) {
+      const val = Number(num) || 0;
+      return 'Rp ' + val.toLocaleString('id-ID');
+    }
+
+    function formatDateID(iso) {
+      if (!iso) return '-';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function normalizeWaPhone(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+      el.className = `pointer-events-auto animate-toast rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-xl flex items-center gap-2.5 ${styles[type] || styles.info}`;
+      const iconName = type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : 'info';
+      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons({ nodes: [el] });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3600);
+    }
+
+    // ================== APP STATE ==================
+    let state = {
+      user: null,
+      transactions: [],
+      txModalType: 'expense',
+      pendingDeleteId: null,
+      generatedOtp: null,
+      autoExportExcel: false,
+      charts: { cashflow: null, category: null }
+    };
+
+    // ================== INIT & THEME ==================
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+      safeSetStorage(STORAGE_KEY_THEME, theme);
+      if (state.user) renderCharts();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    function loadState() {
+      const savedTheme = safeGetStorage(STORAGE_KEY_THEME) || 'dark';
+      applyTheme(savedTheme);
+
+      const savedAuto = safeGetStorage(STORAGE_KEY_AUTOEXPORT);
+      state.autoExportExcel = savedAuto === 'true';
+
+      try {
+        const rawTx = safeGetStorage(STORAGE_KEY_TX);
+        state.transactions = rawTx ? JSON.parse(rawTx) : createSeedData();
+        if (!Array.isArray(state.transactions)) state.transactions = createSeedData();
+      } catch (e) {
+        state.transactions = createSeedData();
+      }
+
+      try {
+        const rawUser = safeGetStorage(STORAGE_KEY_USER);
+        state.user = rawUser ? JSON.parse(rawUser) : null;
+      } catch (e) {
+        state.user = null;
+      }
+    }
+
+    function saveTransactions(triggerExcel = false) {
+      safeSetStorage(STORAGE_KEY_TX, JSON.stringify(state.transactions));
+      const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const badge = document.getElementById('autoSaveBadge');
+      const footer = document.getElementById('lastSavedLabel');
+      if (badge) badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>Tersimpan ${nowStr}</span>`;
+      if (footer) footer.textContent = `Sinkronisasi lokal terakhir pukul ${nowStr}`;
+
+      if (triggerExcel && state.autoExportExcel) {
+        exportToExcel(true);
+      }
+    }
+
+    // ================== AUTH FLOW ==================
+    function switchAuthTab(tab) {
+      document.querySelectorAll('.auth-tab-btn').forEach(btn => {
+        const active = btn.dataset.authTab === tab;
+        btn.className = `auth-tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          active
+            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+      document.getElementById('emailLoginForm').classList.toggle('hidden', tab !== 'email');
+      document.getElementById('googleLoginPanel').classList.toggle('hidden', tab !== 'google');
+      document.getElementById('waLoginForm').classList.toggle('hidden', tab !== 'whatsapp');
+    }
+
+    function completeLogin(userObj) {
+      state.user = userObj;
+      safeSetStorage(STORAGE_KEY_USER, JSON.stringify(userObj));
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('userGreeting').textContent = `Halo, ${userObj.name}!`;
+      document.getElementById('userAuthMeta').textContent = `Login via ${userObj.provider} (${userObj.identifier})`;
+      document.getElementById('autoExportExcelToggle').checked = state.autoExportExcel;
+      populateFilterCategories();
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+      showToast(`Selamat datang, ${userObj.name}!`, 'success');
+    }
+
+    function logout() {
+      state.user = null;
+      safeRemoveStorage(STORAGE_KEY_USER); if (fbAuth) { fbAuth.signOut().catch(() => {}); }
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      showToast('Anda telah keluar dari akun.', 'info');
+    }
+
+    // ================== FILTERING ==================
+    function populateFilterCategories() {
+      const select = document.getElementById('filterCategory');
+      const current = select.value;
+      const cats = Array.from(new Set([...CATEGORIES.income, ...CATEGORIES.expense, ...state.transactions.map(t => t.category)])).sort();
+      select.innerHTML = '<option value="all">Semua Kategori</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (cats.includes(current)) select.value = current;
+    }
+
+    function getFilteredTransactions() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const type = document.getElementById('filterType').value;
+      const cat = document.getElementById('filterCategory').value;
+      const month = document.getElementById('filterMonth').value;
+
+      return state.transactions
+        .filter(t => {
+          if (type !== 'all' && t.type !== type) return false;
+          if (cat !== 'all' && t.category !== cat) return false;
+          if (month && !String(t.date).startsWith(month)) return false;
+          if (q) {
+            const hay = `${t.note} ${t.category} ${t.method} ${t.date}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+    }
+
+    // ================== RENDERING ==================
+    function renderAll() {
+      const filtered = getFilteredTransactions();
+      const monthVal = document.getElementById('filterMonth').value;
+      document.getElementById('currentPeriodLabel').textContent = monthVal
+        ? `Periode ${monthVal}`
+        : 'Semua Periode';
+
+      renderKPIs(filtered);
+      renderTransactions(filtered);
+      renderCharts(filtered);
+    }
+
+    function renderKPIs(list) {
+      let income = 0, expense = 0, incCount = 0, expCount = 0;
+      list.forEach(t => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === 'income') { income += amt; incCount++; }
+        else { expense += amt; expCount++; }
+      });
+      const balance = income - expense;
+      const ratio = income > 0 ? Math.max(0, Math.min(100, Math.round(((income - expense) / income) * 100))) : 0;
+
+      document.getElementById('kpiBalance').textContent = (balance < 0 ? '-' : '') + formatRupiah(Math.abs(balance));
+      document.getElementById('kpiTxCount').textContent = `${list.length} transaksi tercatat`;
+      document.getElementById('kpiIncome').textContent = formatRupiah(income);
+      document.getElementById('kpiIncomeCount').textContent = `${incCount} pemasukan`;
+      document.getElementById('kpiExpense').textContent = formatRupiah(expense);
+      document.getElementById('kpiExpenseCount').textContent = `${expCount} pengeluaran`;
+      document.getElementById('kpiRatio').textContent = `${ratio}%`;
+      document.getElementById('kpiRatioBar').style.width = `${ratio}%`;
+    }
+
+    function renderTransactions(list) {
+      const tbody = document.getElementById('txTableBody');
+      const mobile = document.getElementById('txMobileList');
+      const empty = document.getElementById('txEmptyState');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        mobile.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(t => {
+        const isInc = t.type === 'income';
+        const badgeCls = isInc
+          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+          : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20';
+        const amtCls = isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+        const sign = isInc ? '+' : '-';
+
+        return `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+            <td class="px-5 py-3.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(formatDateID(t.date))}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${badgeCls}">${escapeHtml(t.category)}</span>
+            </td>
+            <td class="px-5 py-3.5 font-medium text-slate-900 dark:text-slate-100">${escapeHtml(t.note)}</td>
+            <td class="px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${escapeHtml(t.method)}</td>
+            <td class="px-5 py-3.5 text-right font-bold whitespace-nowrap ${amtCls}">${sign} ${formatRupiah(t.amount)}</td>
+            <td class="px-5 py-3.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-action="edit" data-id="${escapeHtml(t.id)}" title="Edit" class="p-1.5 rounded-lg hover:bg-indigo-500/10 text-slate-400 hover:text-indigo-500 transition-colors">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(t.id)}" title="Hapus" class="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-500 transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      mobile.innerHTML = list.map(t => {
+        const isInc = t.type === 'income';
+        const amtCls = isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+        const iconBg = isInc ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500';
+        const sign = isInc ? '+' : '-';
+
+        return `
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                <i data-lucide="${isInc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(t.note)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(t.category)} • ${escapeHtml(formatDateID(t.date))} • ${escapeHtml(t.method)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-bold ${amtCls}">${sign} ${formatRupiah(t.amount)}</div>
+              <div class="inline-flex items-center gap-1 mt-1">
+                <button type="button" data-action="edit" data-id="${escapeHtml(t.id)}" class="p-1 text-slate-400 hover:text-indigo-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-action="delete" data-id="${escapeHtml(t.id)}" class="p-1 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ nodes: [tbody, mobile] });
+    }
+
+    function renderCharts(filteredList) {
+      if (!window.Chart) return;
+      const list = filteredList || getFilteredTransactions();
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.08)';
+
+      // 1. Cashflow 7 Days Bar Chart
+      const labels = [];
+      const incData = [];
+      const expData = [];
+      for (let i = 6; i >= 0; i--) {
+        const iso = getTodayISO(-i);
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        labels.push(d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }));
+        const dayTx = state.transactions.filter(t => t.date === iso);
+        incData.push(dayTx.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0));
+        expData.push(dayTx.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0));
+      }
+
+      const cfCanvas = document.getElementById('cashflowChart');
+      if (state.charts.cashflow) state.charts.cashflow.destroy();
+      state.charts.cashflow = new Chart(cfCanvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Pemasukan', data: incData, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 },
+            { label: 'Pengeluaran', data: expData, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', align: 'end', labels: { color: textColor, boxWidth: 10, usePointStyle: true, font: { size: 11 } } },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${formatRupiah(ctx.raw)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                font: { size: 11 },
+                callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'jt' : v >= 1000 ? (v / 1000) + 'rb' : v
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Category Doughnut Chart (Expenses)
+      const catTotals = {};
+      list.filter(t => t.type === 'expense').forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount || 0);
+      });
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+      const catColors = catLabels.map(l => CATEGORY_COLORS[l] || '#64748b');
+
+      const catCanvas = document.getElementById('categoryChart');
+      if (state.charts.category) state.charts.category.destroy();
+      state.charts.category = new Chart(catCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Belum ada pengeluaran'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length ? catColors : [isDark ? '#334155' : '#e2e8f0'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, usePointStyle: true, padding: 10, font: { size: 11 } } },
+            tooltip: {
+              enabled: catValues.length > 0,
+              callbacks: { label: ctx => `${ctx.label}: ${formatRupiah(ctx.raw)}` }
+            }
+          }
+        }
+      });
+    }
+
+    // ================== TRANSACTION MODAL ==================
+    function updateTxModalCategoryOptions(selectedCat = '') {
+      const select = document.getElementById('txCategory');
+      const list = CATEGORIES[state.txModalType] || CATEGORIES.expense;
+      select.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (selectedCat && list.includes(selectedCat)) select.value = selectedCat;
+    }
+
+    function setTxModalType(type, selectedCat = '') {
+      state.txModalType = type;
+      document.querySelectorAll('.tx-type-btn').forEach(btn => {
+        const isTarget = btn.dataset.txType === type;
+        if (isTarget) {
+          btn.className = `tx-type-btn py-2.5 rounded-xl text-sm font-semibold transition-all text-white shadow-sm flex items-center justify-center gap-1.5 ${
+            type === 'income' ? 'bg-emerald-500' : 'bg-rose-500'
+          }`;
+        } else {
+          btn.className = 'tx-type-btn py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 flex items-center justify-center gap-1.5';
+        }
+      });
+      updateTxModalCategoryOptions(selectedCat);
+    }
+
+    function openTxModal(editId = null) {
+      const title = document.getElementById('txModalTitle');
+      document.getElementById('txForm').reset();
+      if (editId) {
+        const tx = state.transactions.find(t => t.id === editId);
+        if (!tx) return;
+        title.textContent = 'Edit Transaksi';
+        document.getElementById('txId').value = tx.id;
+        document.getElementById('txAmount').value = tx.amount;
+        document.getElementById('txDate').value = tx.date;
+        document.getElementById('txMethod').value = tx.method;
+        document.getElementById('txNote').value = tx.note;
+        setTxModalType(tx.type, tx.category);
+      } else {
+        title.textContent = 'Tambah Transaksi';
+        document.getElementById('txId').value = '';
+        document.getElementById('txDate').value = getTodayISO(0);
+        setTxModalType('expense');
+      }
+      document.getElementById('txModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeTxModal() {
+      document.getElementById('txModal').classList.add('hidden');
+    }
+
+    function handleTxSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('txId').value;
+      const amount = Number(document.getElementById('txAmount').value);
+      const date = document.getElementById('txDate').value;
+      const category = document.getElementById('txCategory').value;
+      const method = document.getElementById('txMethod').value;
+      const note = document.getElementById('txNote').value.trim();
+
+      if (!amount || amount <= 0 || !date || !note) {
+        showToast('Mohon lengkapi semua kolom dengan benar.', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = state.transactions.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          state.transactions[idx] = { id, type: state.txModalType, amount, date, category, method, note }; pushCloudTransaction(state.transactions[idx]);
+          showToast('Transaksi berhasil diperbarui!', 'success');
+        }
+      } else {
+        const newId = 'tx_' + Date.now();
+        const newTxObj = { id: newId, type: state.txModalType, amount, date, category, method, note }; state.transactions.push(newTxObj); pushCloudTransaction(newTxObj);
+        showToast('Transaksi ditambahkan & tersimpan!', 'success');
+      }
+
+      saveTransactions(true);
+      populateFilterCategories();
+      renderAll();
+      closeTxModal();
+    }
+
+    // ================== DELETE MODAL ==================
+    function openDeleteModal(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      state.pendingDeleteId = id;
+      document.getElementById('deleteModalText').textContent = `Hapus "${tx.note}" (${formatRupiah(tx.amount)})?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      state.pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    function confirmDelete() {
+      if (!state.pendingDeleteId) return;
+      deleteCloudTransaction(state.pendingDeleteId); state.transactions = state.transactions.filter(t => t.id !== state.pendingDeleteId);
+      saveTransactions(true);
+      populateFilterCategories();
+      renderAll();
+      closeDeleteModal();
+      showToast('Transaksi dihapus.', 'info');
+    }
+
+    // ================== EXCEL EXPORT / IMPORT ==================
+    function exportToExcel(isAuto = false) {
+      const sorted = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      let runningBalance = 0;
+      const rows = sorted.map((t, i) => {
+        const amt = Number(t.amount) || 0;
+        runningBalance += t.type === 'income' ? amt : -amt;
+        return {
+          'No': i + 1,
+          'Tanggal': t.date,
+          'Tipe': t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
+          'Kategori': t.category,
+          'Metode': t.method,
+          'Keterangan': t.note,
+          'Nominal (Rp)': amt,
+          'Saldo Berjalan (Rp)': runningBalance
+        };
+      });
+
+      const fileName = `Laporan_KasKu_${getTodayISO(0)}.xlsx`;
+
+      if (window.XLSX) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [{ wch: 5 }, { wch: 13 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 30 }, { wch: 16 }, { wch: 20 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Transaksi Harian');
+        XLSX.writeFile(wb, fileName);
+      } else {
+        // Fallback CSV if SheetJS CDN unavailable
+        const header = ['No', 'Tanggal', 'Tipe', 'Kategori', 'Metode', 'Keterangan', 'Nominal', 'Saldo Berjalan'];
+        const csv = [header.join(','), ...rows.map(r => header.map(h => `"${String(r[h] ?? r[h + ' (Rp)'] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName.replace('.xlsx', '.csv');
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('lastSavedLabel').textContent = `Excel terakhir diunduh pukul ${nowStr}`;
+      showToast(isAuto ? `Auto-export berhasil: ${fileName}` : `Excel berhasil diunduh: ${fileName}`, 'success');
+    }
+
+    function handleImportExcel(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!window.XLSX) {
+        showToast('Library Excel belum termuat.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws);
+          let added = 0;
+          json.forEach((row, idx) => {
+            const rawType = String(row['Tipe'] || row['Type'] || '').toLowerCase();
+            const type = rawType.includes('masuk') || rawType.includes('inc') ? 'income' : 'expense';
+            const amount = Number(String(row['Nominal (Rp)'] ?? row['Nominal'] ?? row['Amount'] ?? 0).replace(/[^0-9.-]/g, ''));
+            if (amount > 0) {
+              state.transactions.push({
+                id: 'imp_' + Date.now() + '_' + idx,
+                date: String(row['Tanggal'] || row['Date'] || getTodayISO(0)).slice(0, 10),
+                type,
+                category: String(row['Kategori'] || row['Category'] || 'Lainnya'),
+                method: String(row['Metode'] || row['Method'] || 'Tunai'),
+                note: String(row['Keterangan'] || row['Note'] || 'Transaksi Import'),
+                amount
+              });
+              added++;
+            }
+          });
+          if (added > 0) {
+            saveTransactions(false);
+            populateFilterCategories();
+            renderAll();
+            showToast(`Berhasil mengimpor ${added} transaksi!`, 'success');
+          } else {
+            showToast('Tidak ada data transaksi valid di file tersebut.', 'error');
+          }
+        } catch (err) {
+          showToast('Gagal membaca file Excel/CSV.', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // ================== WHATSAPP REPORT ==================
+    function buildWaMessage() {
+      const scope = document.getElementById('waReportScope').value;
+      let list = [];
+      let labelScope = '';
+      if (scope === 'today') {
+        const today = getTodayISO(0);
+        list = state.transactions.filter(t => t.date === today);
+        labelScope = `Hari Ini (${formatDateID(today)})`;
+      } else if (scope === 'all') {
+        list = [...state.transactions];
+        labelScope = 'Semua Transaksi';
+      } else if (scope === 'summary') {
+        list = getFilteredTransactions();
+        labelScope = 'Ringkasan Saldo';
+      } else {
+        list = getFilteredTransactions();
+        labelScope = 'Sesuai Filter Aktif';
+      }
+
+      const income = list.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const expense = list.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const balance = income - expense;
+
+      const lines = [
+        `*LAPORAN KEUANGAN — KASKU PRO*`,
+        `Periode: ${labelScope}`,
+        `Dibuat oleh: ${state.user ? state.user.name : 'Pengguna'}`,
+        ``,
+        `Total Pemasukan : ${formatRupiah(income)}`,
+        `Total Pengeluaran : ${formatRupiah(expense)}`,
+        `Saldo Bersih : ${(balance < 0 ? '-' : '') + formatRupiah(Math.abs(balance))}`
+      ];
+
+      if (scope !== 'summary' && list.length > 0) {
+        lines.push('', '*Rincian Transaksi:*');
+        const sorted = [...list].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 15);
+        sorted.forEach(t => {
+          const sign = t.type === 'income' ? '+' : '-';
+          lines.push(`• [${t.date}] ${t.note} (${t.category}): ${sign}${formatRupiah(t.amount)}`);
+        });
+        if (list.length > 15) {
+          lines.push(`...dan ${list.length - 15} transaksi lainnya (tersedia di file Excel).`);
+        }
+      }
+
+      lines.push('', `_Dikirim dari Aplikasi KasKu Pro_`);
+      return lines.join('\n');
+    }
+
+    function openWaModal() {
+      document.getElementById('waMessagePreview').value = buildWaMessage();
+      document.getElementById('waModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeWaModal() {
+      document.getElementById('waModal').classList.add('hidden');
+    }
+
+    function copyWaMessage() {
+      const text = document.getElementById('waMessagePreview').value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Laporan disalin ke clipboard!', 'success');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.getElementById('waMessagePreview');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Laporan disalin ke clipboard!', 'success');
+      } catch (e) {
+        showToast('Gagal menyalin otomatis. Silakan salin manual.', 'error');
+      }
+    }
+
+    function sendWaNow() {
+      const phone = normalizeWaPhone(document.getElementById('waTargetPhone').value);
+      const text = encodeURIComponent(document.getElementById('waMessagePreview').value);
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Membuka WhatsApp...', 'success');
+    }
+
+
+    // ================== FIREBASE & BACKEND HELPERS ==================
+    let fbAuth = null;
+    let fbDb = null;
+    let otpTokenCache = null;
+
+    function initFirebaseIfReady() {
+      try {
+        if (window.firebase && window.isFirebaseConfigured && window.isFirebaseConfigured()) {
+          if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          const notice = document.getElementById('firebaseStatusNotice');
+          if (notice) {
+            notice.className = 'p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300 flex gap-2';
+            notice.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 mt-0.5"></i><span>Firebase aktif — Login Google, Email, &amp; sinkronisasi cloud siap digunakan.</span>';
+          }
+          fbAuth.onAuthStateChanged(async (user) => {
+            if (user) {
+              const providerId = user.providerData?.[0]?.providerId || 'password';
+              const providerLabel = providerId.includes('google') ? 'Google' : 'Email';
+              const uObj = {
+                uid: user.uid,
+                name: user.displayName || (user.email ? user.email.split('@')[0] : 'Pengguna'),
+                provider: providerLabel,
+                identifier: user.email || user.uid
+              };
+              await pullCloudTransactions(user.uid);
+              completeLogin(uObj);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Firebase init skip:', e);
+      }
+    }
+
+    async function pullCloudTransactions(uid) {
+      if (!fbDb || !uid) return;
+      try {
+        const snap = await fbDb.collection('users').doc(uid).collection('transactions').get();
+        if (!snap.empty) {
+          state.transactions = snap.docs.map(d => d.data());
+          safeSetStorage(STORAGE_KEY_TX, JSON.stringify(state.transactions));
+        }
+      } catch (e) {}
+    }
+
+    async function pushCloudTransaction(tx) {
+      if (!fbDb || !state.user || !state.user.uid) return;
+      try {
+        await fbDb.collection('users').doc(state.user.uid).collection('transactions').doc(tx.id).set(tx);
+      } catch (e) {}
+    }
+
+    async function deleteCloudTransaction(id) {
+      if (!fbDb || !state.user || !state.user.uid) return;
+      try {
+        await fbDb.collection('users').doc(state.user.uid).collection('transactions').doc(id).delete();
+      } catch (e) {}
+    }
+
+    // ================== EVENT LISTENERS ==================
+    function bindEvents() {
+      document.getElementById('themeToggleLogin').addEventListener('click', toggleTheme);
+      document.getElementById('themeToggleApp').addEventListener('click', toggleTheme);
+
+      // Auth tabs
+      document.querySelectorAll('.auth-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
+      });
+
+      // Toggle password visibility
+      document.getElementById('togglePasswordBtn').addEventListener('click', () => {
+        const input = document.getElementById('loginPassword');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+
+      // Quick demo email button
+      document.getElementById('quickDemoBtn').addEventListener('click', () => {
+        document.getElementById('loginEmail').value = 'ayub@kaskupro.id';
+        document.getElementById('loginPassword').value = 'demo1234';
+        completeLogin({ name: 'Ayub Pratama', provider: 'Email', identifier: 'ayub@kaskupro.id' });
+      });
+
+      // Email Sign-In (Firebase asli jika dikonfigurasi, fallback demo jika belum)
+      document.getElementById('emailLoginForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPassword').value;
+        if (!email || pass.length < 6) {
+          showToast('Masukkan email valid & kata sandi minimal 6 karakter.', 'error');
+          return;
+        }
+        if (fbAuth) {
+          try {
+            await fbAuth.signInWithEmailAndPassword(email, pass);
+            showToast('Login Email berhasil!', 'success');
+          } catch (err) {
+            showToast(err.message || 'Email atau kata sandi salah.', 'error');
+          }
+        } else {
+          const name = email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+          completeLogin({ name, provider: 'Email (Demo)', identifier: email });
+        }
+      });
+
+      // Email Sign-Up
+      document.getElementById('emailSignUpBtn').addEventListener('click', async () => {
+        const email = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPassword').value;
+        if (!email || pass.length < 6) {
+          showToast('Masukkan email valid & kata sandi minimal 6 karakter untuk mendaftar.', 'error');
+          return;
+        }
+        if (fbAuth) {
+          try {
+            await fbAuth.createUserWithEmailAndPassword(email, pass);
+            showToast('Akun baru berhasil dibuat!', 'success');
+          } catch (err) {
+            showToast(err.message || 'Gagal mendaftar akun.', 'error');
+          }
+        } else {
+          showToast('Isi firebase-config.js terlebih dahulu untuk pendaftaran akun asli.', 'info');
+        }
+      });
+
+      // Google Sign-In (Real popup via Firebase Auth)
+      document.getElementById('googleSignInRealBtn').addEventListener('click', async () => {
+        if (fbAuth) {
+          try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            await fbAuth.signInWithPopup(provider);
+            showToast('Login Google berhasil!', 'success');
+          } catch (err) {
+            showToast(err.message || 'Gagal login dengan Google.', 'error');
+          }
+        } else {
+          completeLogin({ name: 'Ayub Pratama', provider: 'Google (Demo)', identifier: 'ayub.pratama@gmail.com' });
+        }
+      });
+
+      // WhatsApp OTP flow (Memanggil Netlify Function send-otp & verify-otp, fallback simulasi bila belum aktif)
+      document.getElementById('sendOtpBtn').addEventListener('click', async () => {
+        const raw = document.getElementById('loginWaPhone').value.replace(/\D/g, '');
+        if (raw.length < 9) {
+          showToast('Masukkan nomor WhatsApp yang valid.', 'error');
+          return;
+        }
+        try {
+          const resp = await fetch('/.netlify/functions/send-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: raw })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            otpTokenCache = data.otpToken;
+            state.generatedOtp = null;
+            document.getElementById('otpSection').classList.remove('hidden');
+            document.getElementById('verifyOtpBtn').classList.remove('hidden');
+            document.getElementById('sendOtpBtn').classList.add('hidden');
+            document.getElementById('loginOtp').value = '';
+            showToast('Kode OTP asli telah dikirim ke WhatsApp Anda!', 'success');
+            return;
+          }
+        } catch (err) {}
+
+        // Fallback demo jika Netlify Function / FONNTE_TOKEN belum dipasang
+        otpTokenCache = null;
+        state.generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+        document.getElementById('otpSection').classList.remove('hidden');
+        document.getElementById('verifyOtpBtn').classList.remove('hidden');
+        document.getElementById('sendOtpBtn').classList.add('hidden');
+        document.getElementById('loginOtp').value = state.generatedOtp;
+        showToast(`Mode Demo OTP (set FONNTE_TOKEN di Netlify untuk WA asli): ${state.generatedOtp}`, 'info');
+      });
+
+      document.getElementById('waLoginForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const raw = document.getElementById('loginWaPhone').value.replace(/\D/g, '');
+        const entered = document.getElementById('loginOtp').value.trim();
+        const phone = normalizeWaPhone(raw);
+
+        if (otpTokenCache) {
+          try {
+            const resp = await fetch('/.netlify/functions/verify-otp', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ phone: raw, otp: entered, otpToken: otpTokenCache })
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+              showToast(data.error || 'Kode OTP tidak valid.', 'error');
+              return;
+            }
+            completeLogin({ name: 'Pengguna WA', provider: 'WhatsApp', identifier: '+' + data.phone });
+          } catch (err) {
+            showToast('Gagal memverifikasi OTP ke server.', 'error');
+          }
+          return;
+        }
+
+        if (!state.generatedOtp || entered !== state.generatedOtp) {
+          showToast('Kode OTP tidak cocok.', 'error');
+          return;
+        }
+        completeLogin({ name: 'Pengguna WA', provider: 'WhatsApp (Demo)', identifier: '+' + phone });
+      });
+
+      // Logout
+      document.getElementById('logoutBtn').addEventListener('click', logout);
+
+      // Auto-export toggle
+      document.getElementById('autoExportExcelToggle').addEventListener('change', e => {
+        state.autoExportExcel = e.target.checked;
+        safeSetStorage(STORAGE_KEY_AUTOEXPORT, String(state.autoExportExcel));
+        showToast(state.autoExportExcel ? 'Auto-download Excel diaktifkan.' : 'Auto-download Excel dimatikan.', 'info');
+      });
+
+      // Primary actions
+      document.getElementById('openAddTxBtn').addEventListener('click', () => openTxModal(null));
+      document.getElementById('exportExcelBtn').addEventListener('click', () => exportToExcel(false));
+      document.getElementById('importExcelBtn').addEventListener('click', () => document.getElementById('importExcelInput').click());
+      document.getElementById('importExcelInput').addEventListener('change', handleImportExcel);
+      document.getElementById('openWaModalBtn').addEventListener('click', openWaModal);
+
+      // Transaction Modal
+      document.getElementById('closeTxModalBtn').addEventListener('click', closeTxModal);
+      document.getElementById('cancelTxModalBtn').addEventListener('click', closeTxModal);
+      document.getElementById('txForm').addEventListener('submit', handleTxSubmit);
+      document.querySelectorAll('.tx-type-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTxModalType(btn.dataset.txType));
+      });
+
+      // Delete Modal
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDelete);
+
+      // WhatsApp Modal
+      document.getElementById('closeWaModalBtn').addEventListener('click', closeWaModal);
+      document.getElementById('waReportScope').addEventListener('change', () => {
+        document.getElementById('waMessagePreview').value = buildWaMessage();
+      });
+      document.getElementById('waCopyBtn').addEventListener('click', copyWaMessage);
+      document.getElementById('waExportFirstBtn').addEventListener('click', () => exportToExcel(false));
+      document.getElementById('waSendNowBtn').addEventListener('click', sendWaNow);
+
+      // Delegated Edit / Delete on Table & Mobile List
+      ['txTableBody', 'txMobileList'].forEach(id => {
+        document.getElementById(id).addEventListener('click', e => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          if (btn.dataset.action === 'edit') openTxModal(btn.dataset.id);
+          if (btn.dataset.action === 'delete') openDeleteModal(btn.dataset.id);
+        });
+      });
+
+      // Filters
+      ['searchInput', 'filterType', 'filterCategory', 'filterMonth'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+        document.getElementById(id).addEventListener('change', renderAll);
+      });
+      document.getElementById('resetFilterBtn').addEventListener('click', () => {
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterType').value = 'all';
+        document.getElementById('filterCategory').value = 'all';
+        document.getElementById('filterMonth').value = '';
+        renderAll();
+      });
+
+      // Close modals on backdrop click
+      ['txModal', 'waModal', 'deleteModal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', e => {
+          if (e.target === el) el.classList.add('hidden');
+        });
+      });
+    }
+
+    // ================== BOOTSTRAP ==================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      bindEvents();
+      initFirebaseIfReady();
+      if (state.user) {
+        completeLogin(state.user);
+      } else {
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
